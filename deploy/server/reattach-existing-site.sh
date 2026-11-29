@@ -63,7 +63,8 @@ image_version="$(docker inspect --format '{{index .Config.Labels "org.opencontai
     fail 'current website container has no valid immutable OCI version label'
 public_home="$(curl -fsS --max-time 15 https://kaori.cloud/)" ||
     fail 'public Website HTML could not be retrieved over trusted HTTPS'
-grep -Fq "Website build v${image_version}" <<<"$public_home" ||
+{ grep -Fq "data-build-version=\"v${image_version}\"" <<<"$public_home" ||
+    grep -Fq "Website build v${image_version}<" <<<"$public_home"; } ||
     fail "public Website build identity does not match selected image v${image_version}; check shared-edge upstream and cache"
 printf 'PASS: public Website footer matches selected immutable build v%s\n' "$image_version"
 

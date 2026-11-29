@@ -116,7 +116,8 @@ if [[ "$runtime_env" == uat ]]; then
     [[ "$expected_version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]] || {
         echo 'BLOCK: UAT expected signed RC build version missing' >&2; exit 1;
     }
-    grep -Fq "Website build $expected_version" <<< "$html" || {
+    { grep -Fq "data-build-version=\"$expected_version\"" <<< "$html" ||
+        grep -Fq "Website build $expected_version<" <<< "$html"; } || {
         echo 'BLOCK: UAT footer build identity differs from accepted RC version' >&2; exit 1;
     }
     printf 'PASS: isolated UAT Website footer build version %s\n' "$expected_version"
