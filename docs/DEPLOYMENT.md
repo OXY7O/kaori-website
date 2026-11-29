@@ -927,3 +927,13 @@ disposable property with synthetic traffic, then independently verify a real
 consented pageview and CTA in only the intended public property after the
 authorized RC publication. Capture sanitized aggregate evidence, never raw
 visitor records. Do not claim tracking success from HTTP 200 or CI alone.
+
+## Origin response header validation
+
+The existing NGINX origin policy requires `X-Content-Type-Options: nosniff`,
+`Referrer-Policy: strict-origin-when-cross-origin`, and `X-Frame-Options: DENY`
+on the homepage, immutable Astro assets, and release receipt. The asset
+location explicitly preserves these headers when declaring its own cache
+policy; the container smoke test verifies actual HTTP responses. The
+shared edge remains authoritative for public HTTPS, TLS and edge headers;
+origin smoke evidence does not replace public response verification.
