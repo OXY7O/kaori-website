@@ -1,0 +1,54 @@
+name: Delivery Notifications
+
+on:
+  schedule:
+    - cron: "7,12,17,22,27,32,37,42,47,52,57,2 * * * *"
+  workflow_dispatch:
+    inputs:
+      transport_test:
+        description: Send a notification-only transport test (no deployment)
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+
+concurrency:
+  group: kaori-website-delivery-notifications
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    name: Observe Delivery
+    if: ${{ github.repository == 'OXY7O/kaori-website' && github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout protected notification authority
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Observe delivery and send notification
+        id: observe
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TELEGRAM_GITHUB_ACTIONS_TOPIC_ID: ${{ secrets.TELEGRAM_GITHUB_ACTIONS_TOPIC_ID }}
+          TELEGRAM_NOTIFICATIONS_ENABLED: ${{ vars.TELEGRAM_NOTIFICATIONS_ENABLED }}
+          NOTIFICATION_TEST: ${{ inputs.transport_test || false }}
+        run: python3 scripts/ci_delivery_notify.py
+
+      - name: Retain delivery notification receipt
+        if: ${{ steps.observe.outputs.receipt != '' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.observe.outputs.receipt }}
+          path: kaori-delivery-receipt.txt
+          if-no-files-found: error
+          retention-days: 30
