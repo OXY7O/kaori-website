@@ -2,6 +2,35 @@
 
 User-facing changes to the public KAORI Website, listed by **published stable releases**. RC builds are staging candidates, not stable releases. For the full signed artifact, Human UAT and deployment evidence, follow the linked release notes.
 
+## [0.1.4] — 2026-11-22
+
+A more trustworthy Website release identity and a smaller runtime privilege
+boundary, preserving the accepted public experience and signed build.
+
+### Improved
+
+- Separate verified stable release and original immutable build in the footer.
+- Allowlisted Docker build context, non-root read-only runtime and all Linux capabilities dropped.
+- Read-only same-origin release receipts, with no guessed stable identity.
+
+### Fixed
+
+- Fail closed on missing or inconsistent release receipts.
+- Restore reliable signed candidate selection and browser release evidence.
+
+### Release identity
+
+- [Published stable v0.1.4](https://github.com/OXY7O/kaori-website/releases/tag/v0.1.4)
+  from [promotion PR #289](https://github.com/OXY7O/kaori-website/pull/289).
+- Signed candidate [v0.1.4-rc.1](https://github.com/OXY7O/kaori-website/releases/tag/v0.1.4-rc.1),
+  source `013af99fdf83bf06992b6cd2c3e998b5c2dcdb0a`.
+- Immutable OCI digest: `sha256:ab79ce65aa1d6190a92e737bbe006e3d09350f8924592364e564d2ae0f7efc00`.
+- [Public Human UAT](https://github.com/OXY7O/kaori-website/issues/288#issuecomment-7079043214)
+  and [protected production release #45026508126](https://github.com/OXY7O/kaori-website/actions/runs/45026508126)
+  SUCCESS; same signed digest reused without rebuild or new deployment.
+
+See [v0.1.4 release notes](docs/releases/v0.1.4.md).
+
 ## [0.1.3] — 2026-11-22
 
 A clearer and more traceable public KAORI Website release, promoting the already signed and Human-Accepted `v0.1.3-rc.2` image without a rebuild or retag.

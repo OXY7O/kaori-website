@@ -98,11 +98,21 @@ The signed and publicly deployed v0.1.1-rc.3 digest remains immutable. Its exact
 
 ## Runner and implementation parity
 
-CI runner labels and branch authority are documented in [`CI_CD.md`](CI_CD.md). `platform-ci` handles Developer Check, `kaori-ci` handles Full Admission. Reuse requires access granted to the website repository; runner labels do not override repository registration scope. Reference KAORI's existing workflows rather than introducing a parallel taxonomy.
+CI runner labels and branch authority are documented in [`CI_CD.md`](CI_CD.md).
+Trusted Developer Check routing, targeted source validation and Release
+Configuration, plus Full Admission (source, container and browser), run on
+ephemeral GitHub-hosted `ubuntu-24.04` workers. Developer Check Container
+Validation and signed release publication/control use restricted `platform-ci`;
+`kaori-ci` handles release deployment. Runner labels do not override repository or
+runner-group eligibility. Reference KAORI's existing workflows rather than
+introducing a parallel taxonomy.
 
 ## Current canonical automation surface
 
-See [CI/CD workflow inventory](CI_CD.md#canonical-release-workflows). Single-use release activation and private ingress repair workflows were retired after their operational evidence was collected. Do not reintroduce their hardcoded RC.1 staging triggers. With GitHub Free/private and `main` still unpromoted, a new approved staging-only execution adapter requires a separate issue and review until normal manual dispatch is available; release security, Full Admission, release verification and human acceptance stay intact.
+See [CI/CD workflow inventory](CI_CD.md#canonical-release-workflows). Single-use release activation and private ingress repair workflows were retired after their operational evidence was collected. Do not reintroduce their hardcoded RC.1 staging triggers. The earlier private-repository/manual-dispatch constraints were historical.
+The current public repository uses the protected automatic/manual staging
+candidate path and explicit production dispatch described above; release
+security, Full Admission, verification and Human Acceptance stay intact.
 
 The approved domains are `https://kaori.cloud` (website) and `https://app.kaori.cloud` (application). Publishing website DNS/TLS requires the separate shared-edge runbook and operational review; no website workflow may overwrite application/public edge authority implicitly.
 
@@ -141,7 +151,7 @@ The approved domains are `https://kaori.cloud` (website) and `https://app.kaori.
 
 ## Actions display nomenclature review — issue #23 (after stable v0.1.0)
 
-Four canonical workflows retain their original filenames, job IDs, event triggers, dependency edges, runner labels and security controls. Their **display names** are Developer Check, Full Admission, Release Candidate, and Release Deployment. New workflow run labels show the PR/branch or candidate tag. Historical one-time RC workflow identities persist in the Actions sidebar because run evidence remains intact; deleting the retired YAML did not erase their run records. Do not delete historical runs for cosmetic reasons. The user-accepted stable [v0.1.0](https://github.com/OXY7O/kaori-website/releases/tag/v0.1.0) is current; preceding RC.8/RC.9/RC.10 paragraphs above are **historical release handoff evidence**, not current TODOs or authorization to promote again. Check labels/consumers before updating any enforced required check settings. This text-and-metadata-only patch does not rebuild, sign, retag or redeploy the immutable website image.
+Four canonical workflows retain their original filenames, job IDs, event triggers, dependency edges, runner labels and security controls. Their **display names** are Developer Check, Full Admission, Release Candidate, and Release Deployment. New workflow run labels show the PR/branch or candidate tag. Historical one-time RC workflow identities persist in the Actions sidebar because run evidence remains intact; deleting the retired YAML did not erase their run records. Do not delete historical runs for cosmetic reasons. At this historical checkpoint, the user-accepted stable [v0.1.0](https://github.com/OXY7O/kaori-website/releases/tag/v0.1.0) was current; preceding RC.8/RC.9/RC.10 paragraphs above are **historical release handoff evidence**, not current TODOs or authorization to promote again. Check labels/consumers before updating any enforced required check settings. This text-and-metadata-only patch does not rebuild, sign, retag or redeploy the immutable website image.
 
 ## Website footer build identity — #121
 

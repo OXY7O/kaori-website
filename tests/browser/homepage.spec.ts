@@ -46,16 +46,19 @@ test.beforeEach(async ({ page }, testInfo) => {
             vitals.layoutShiftEvents.push({
               value: shift.value ?? 0,
               timeMs: shift.startTime,
-              sources: (shift.sources ?? []).map((source) => ({
-                element:
-                  source.node instanceof Element
-                    ? `${source.node.tagName.toLowerCase()}.${String(source.node.className)
-                        .trim()
-                        .replace(/\s+/g, ".")}`
-                    : null,
-                beforeY: source.previousRect?.y ?? null,
-                afterY: source.currentRect?.y ?? null,
-              })),
+              sources: (shift.sources ?? []).map((source) => {
+                const node = source.node;
+                let element: string | null = null;
+                if (node instanceof Element) {
+                  const className = String(node.className).trim().replace(/\s+/g, ".");
+                  element = `${node.tagName.toLowerCase()}.${className}`;
+                }
+                return {
+                  element,
+                  beforeY: source.previousRect?.y ?? null,
+                  afterY: source.currentRect?.y ?? null,
+                };
+              }),
             });
           }
         }
@@ -337,9 +340,10 @@ async function mockWebsiteReleaseReceipts(
   return requests;
 }
 
-test("show accepted stable and immutable RC build separately after signed receipt", async ({
-  page,
-}) => {
+const acceptedReceiptTest =
+  "show accepted stable and immutable RC build separately after signed receipt";
+
+test(acceptedReceiptTest, async ({ page }) => {
   const requests = await mockWebsiteReleaseReceipts(page, { stable: true });
   await page.goto("/");
   await expect(page.locator(".footer-release-version")).toHaveText("Website stable v0.1.4");
@@ -347,9 +351,10 @@ test("show accepted stable and immutable RC build separately after signed receip
   expect(requests.count).toBe(2);
 });
 
-test("keep release unverified on signed RC before stable or mismatched active digest", async ({
-  page,
-}) => {
+const unverifiedReceiptTest =
+  "keep release unverified on signed RC before stable or mismatched active digest";
+
+test(unverifiedReceiptTest, async ({ page }) => {
   for (const options of [{ stable: false }, { stable: true, mismatch: true }]) {
     await page.unrouteAll();
     const requests = await mockWebsiteReleaseReceipts(page, options);
@@ -425,9 +430,9 @@ test("enforce responsive geometry and focus visibility", async ({ page }) => {
   expect(focus?.outline || focus?.shadow).toBe(true);
 });
 
-test("produce automated WCAG rule results without claiming manual coverage", async ({
-  page,
-}, testInfo) => {
+const automatedWcagTest = "produce automated WCAG rule results without claiming manual coverage";
+
+test(automatedWcagTest, async ({ page }, testInfo) => {
   const findings = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
     .analyze();
@@ -466,9 +471,8 @@ test("collect browser-observed lab paint and layout shift budgets", async ({ pag
         };
       }
     ).__kaoriLabVitals;
-    const navigation = performance.getEntriesByType("navigation")[0] as
-      | PerformanceNavigationTiming
-      | undefined;
+    type NavigationEntry = PerformanceNavigationTiming | undefined;
+    const navigation = performance.getEntriesByType("navigation")[0] as NavigationEntry;
     return {
       measuredAt: new Date().toISOString(),
       source: location.pathname,
@@ -502,9 +506,10 @@ test("collect browser-observed lab paint and layout shift budgets", async ({ pag
   expect(metrics.inpFieldP75).toBeNull();
 });
 
-test("route Website community issues and security findings to the owning repository", async ({
-  page,
-}) => {
+const communityRoutingTest =
+  "route Website community issues and security findings to the owning repository";
+
+test(communityRoutingTest, async ({ page }) => {
   const footer = page.locator(".footer-links");
   const issueLink = footer.getByRole("link", { name: "Website issues" });
   const securityLink = footer.getByRole("link", { name: "Report a vulnerability" });
@@ -518,4 +523,46 @@ test("route Website community issues and security findings to the owning reposit
     await expect(link).toBeVisible();
     await expect(link).not.toHaveAttribute("target", "_blank");
   }
+});
+
+test("render canonical search and social discovery metadata", async ({ page }) => {
+  const title = "KAORI — Infrastructure Operations Platform";
+  const canonical = "https://kaori.cloud/";
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /infrastructure visibility.*operational workflows.*governance/,
+  );
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "KAORI");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", title);
+
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+  const data = JSON.parse(jsonLd!);
+  expect(data["@graph"]).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        "@type": "WebSite",
+        "@id": canonical + "#website",
+        name: "KAORI",
+        alternateName: "kaori.cloud",
+        url: canonical,
+      }),
+      expect.objectContaining({
+        "@type": "WebPage",
+        name: title,
+        url: canonical,
+        isPartOf: { "@id": canonical + "#website" },
+      }),
+    ]),
+  );
+
+  const robots = await page.request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain("Sitemap: https://kaori.cloud/sitemap.xml");
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain("<loc>https://kaori.cloud/</loc>");
 });

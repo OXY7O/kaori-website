@@ -85,6 +85,26 @@ docker run --rm --network none --read-only --cap-drop ALL \
     html="$(wget -q -O - http://127.0.0.1:8080/)"
     printf "%s" "$html" | grep -qi KAORI
     printf "%s" "$html" | grep -Fq "Website build v0.1.0-rc.1"
+    verify_headers() {
+      response_headers="$(wget -S -O /dev/null "$1" 2>&1)"
+      printf "%s\n" "$response_headers" | grep -Eiq "^[[:space:]]*X-Content-Type-Options:[[:space:]]+nosniff[[:space:]]*$"
+      printf "%s\n" "$response_headers" | grep -Eiq "^[[:space:]]*Referrer-Policy:[[:space:]]+strict-origin-when-cross-origin[[:space:]]*$"
+      printf "%s\n" "$response_headers" | grep -Eiq "^[[:space:]]*X-Frame-Options:[[:space:]]+DENY[[:space:]]*$"
+    }
+    verify_headers http://127.0.0.1:8080/
+    asset=""
+    for candidate in /usr/share/nginx/html/_astro/*; do
+      if [ -f "$candidate" ]; then
+        asset="$candidate"
+        break
+      fi
+    done
+    test -n "$asset"
+    verify_headers "http://127.0.0.1:8080/_astro/${asset##*/}"
+    printf "%s\n" "$response_headers" | grep -Eiq "^[[:space:]]*Cache-Control:[[:space:]]+public, max-age=31536000, immutable[[:space:]]*$"
+    verify_headers http://127.0.0.1:8080/.well-known/kaori-website/release.json
+    printf "%s\n" "$response_headers" | grep -Eiq "^[[:space:]]*Cache-Control:[[:space:]]+no-store[[:space:]]*$"
+    echo "PASS: homepage, immutable asset and receipt security headers"
     status="$(wget -q -O - http://127.0.0.1:8080/.well-known/kaori-website/release.json)"
     test "$status" = "{\"schema\":1,\"smoke\":\"receipt-only\"}"
   '

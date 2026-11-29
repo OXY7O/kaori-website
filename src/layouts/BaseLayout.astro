@@ -22,6 +22,7 @@ const structuredData = {
       "@type": "WebSite",
       "@id": `${siteUrl}#website`,
       name: "KAORI",
+      alternateName: "kaori.cloud",
       url: siteUrl,
       description,
       inLanguage: "en",
@@ -47,6 +48,7 @@ const structuredData = {
     <meta name="theme-color" content="#7C3AED" />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KAORI" />
     <meta property="og:url" content={canonicalUrl} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -65,6 +67,7 @@ const structuredData = {
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/branding/kaori-logo.svg" />
     <title>{title}</title>
+    <script is:inline src="/analytics.js" defer></script>
     <script is:inline>
       (function () {
         try {
