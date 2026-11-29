@@ -21,7 +21,15 @@ test("delivery observer uses only protected default-branch notification authorit
 test("delivery observer contract fixtures", () => {
   const result = spawnSync(
     "python3",
-    ["-m", "unittest", "discover", "-s", "tests/contracts/release", "-p", "telegram_delivery_test.py"],
+    [
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests/contracts/release",
+      "-p",
+      "telegram_delivery_test.py",
+    ],
     { encoding: "utf8" },
   );
   assert.equal(result.status, 0, result.stdout + result.stderr);
