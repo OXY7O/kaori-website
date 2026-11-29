@@ -4,10 +4,10 @@ from unittest.mock import patch
 from scripts import ci_delivery_notify as n
 
 
-def run(path="quality.yml", **changes):
+def run(workflow_path="quality.yml", **changes):
     return {
-        "path": ".github/workflows/" + path,
-        "name": n.WORKFLOWS[path],
+        "path": ".github/workflows/" + workflow_path,
+        "name": n.WORKFLOWS[workflow_path],
         "status": "completed",
         "head_repository": {"full_name": n.REPO},
         "head_branch": "kaori/staging",
