@@ -58,3 +58,36 @@ No analytics provider failure may block rendering or navigation. Runtime
 authorization is cached for at most 60 seconds in an open tab; expiry or
 invalid config blocks sending until revalidated. Changing a Website ID
 requires a fresh page load, not a rebuilt image.
+
+## Public search discovery
+
+The public Website identifies KAORI as an infrastructure operations platform
+using descriptive HTML title and description, canonical HTTPS URLs, consistent
+Open Graph and Twitter metadata, and a WebSite/WebPage JSON-LD graph.
+The existing editorial Hero and Violet design remain unchanged. Only actual
+public routes belong in `public/sitemap.xml`; authenticated Application and
+independently published Docs are separate authorities. Do not fabricate
+organization details, ratings, pricing, product availability or crawler-only
+content. The official brand is KAORI; the domain is an alternate site name.
+
+### Search verification and measurement
+
+After the signed candidate is publicly deployed and accepted:
+
+1. Verify the real HTTPS homepage, canonical URL, metadata, robots.txt and
+   sitemap.xml; inspect the rendered markup and social image.
+2. In [Google Search Console](https://search.google.com/search-console),
+   verify the `kaori.cloud` Domain property through the operator-owned DNS
+   boundary using the actual Google-provided TXT value. Do not commit
+   invented verification tokens or change DNS through Website deployment.
+3. Submit the canonical Website sitemap and inspect the homepage URL. Check
+   indexing, canonical selection and any crawling or manual-action issues.
+4. Track branded searches (KAORI, KAORI Cloud), relevant infrastructure
+   operations queries, impressions, clicks, CTR and indexing status. Capture
+   a baseline before assessing trends; no ranking or indexation is guaranteed.
+   Search Console is independent of optional Umami activation.
+
+Follow [Google Search Essentials](https://developers.google.com/search/docs/essentials)
+and the [site name guidance](https://developers.google.com/search/docs/appearance/site-names).
+Use the existing browser and release quality gates; local preview and search
+result sampling alone are not evidence of public indexation.
