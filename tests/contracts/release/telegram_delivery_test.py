@@ -44,6 +44,26 @@ class DeliveryTests(unittest.TestCase):
         self.assertEqual(n.classify("quality.yml", run(), {})[0], "DELIVERY_FAILED")
         self.assertEqual(n.classify("quality.yml", run(conclusion="failure"), DEPLOYED)[0], "DELIVERY_FAILED")
 
+    def test_actual_github_run_names_keep_canonical_path_authority(self):
+        staging = run(name="Full Admission · kaori/staging · " + "a" * 40)
+        main = run(head_branch="main", name="Full Admission · main · " + "a" * 40)
+        self.assertEqual(n.classify("quality.yml", staging, DEPLOYED, release=IDENTITY)[0], "UAT_REQUIRED")
+        self.assertEqual(n.classify("quality.yml", main, GATES)[0], "DELIVERY_COMPLETE")
+        self.assertIsNone(n.classify("quality.yml", staging | {"path": ".github/workflows/other.yml"}, GATES))
+        self.assertIsNone(n.classify("quality.yml", staging | {"name": "Full Admission Spoof"}, GATES))
+        self.assertIsNone(n.classify("quality.yml", staging | {"head_repository": None}, GATES))
+        developer = run("developer-check.yml", name="Developer Check · PR #330 · kaori/story-329-telegram-delivery", head_branch="kaori/story-329-telegram-delivery", event="pull_request", conclusion="failure")
+        self.assertEqual(n.classify("developer-check.yml", developer, {}, pull=pr())[0], "CANDIDATE_BLOCKED")
+
+    def test_observer_suppresses_superseded_pr_even_with_missing_head_repository(self):
+        old = run("developer-check.yml", head_branch="kaori/story-329-telegram-delivery", event="pull_request", conclusion="failure", updated_at=n.datetime.now(n.timezone.utc).isoformat())
+        newer = old | {"id": 124, "status": "in_progress"}
+        missing = old | {"id": 125, "head_repository": None}
+        with patch.object(n, "recent_runs", side_effect=lambda path: [newer, missing, old] if path == "developer-check.yml" else []), patch.object(n, "github") as api, patch.object(n, "send") as send:
+            n.observe()
+            api.assert_not_called()
+            send.assert_not_called()
+
     def test_manual_boundaries(self):
         for path, job, event in [
             ("publish-staging-image.yml", "Publish Release Candidate", "RC_PUBLISHED"),
