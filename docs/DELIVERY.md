@@ -204,9 +204,9 @@ remains historical evidence, not public cutover authority.
 
 Always preserve the signed candidate's source SHA, immutable registry digest,
 SBOM/provenance, release tag, successful publisher run, deployment receipt,
-rollback authority and independent Human Acceptance. The footer's embedded
-`Website build vX.Y.Z-rc.N` remains truthful after same-digest stable promotion;
-it is not an asserted stable GitHub Release label. The old #119 one-time stable contract is historical; the updated #257 production workflow requires an **explicit release request on main**, a protected `production` Environment reviewer, and the same accepted signed digest without rebuild. Neither source PR review nor main merge is release permission; the exact release request, rights and environment protection must be independently verified.
+rollback authority and independent Human Acceptance. The footer's embedded `data-build-version` preserves the signed RC identity
+after same-digest stable promotion. The single visible version shows the RC by
+default and stable only when committed active/stable receipts match (#331). The old #119 one-time stable contract is historical; the updated #257 production workflow requires an **explicit release request on main**, a protected `production` Environment reviewer, and the same accepted signed digest without rebuild. Neither source PR review nor main merge is release permission; the exact release request, rights and environment protection must be independently verified.
 
 For the exact request commands, manual fallback and failure handling, see
 [CI/CD](CI_CD.md). KAORI release request policy is coordinated by
