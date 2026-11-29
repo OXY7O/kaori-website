@@ -524,3 +524,45 @@ test(communityRoutingTest, async ({ page }) => {
     await expect(link).not.toHaveAttribute("target", "_blank");
   }
 });
+
+test("render canonical search and social discovery metadata", async ({ page }) => {
+  const title = "KAORI — Infrastructure Operations Platform";
+  const canonical = "https://kaori.cloud/";
+  await expect(page).toHaveTitle(title);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", canonical);
+  await expect(page.locator('meta[name="description"]')).toHaveAttribute(
+    "content",
+    /infrastructure visibility.*operational workflows.*governance/,
+  );
+  await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "KAORI");
+  await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
+  await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", title);
+
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+  const data = JSON.parse(jsonLd!);
+  expect(data["@graph"]).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        "@type": "WebSite",
+        "@id": canonical + "#website",
+        name: "KAORI",
+        alternateName: "kaori.cloud",
+        url: canonical,
+      }),
+      expect.objectContaining({
+        "@type": "WebPage",
+        name: title,
+        url: canonical,
+        isPartOf: { "@id": canonical + "#website" },
+      }),
+    ]),
+  );
+
+  const robots = await page.request.get("/robots.txt");
+  expect(robots.ok()).toBe(true);
+  expect(await robots.text()).toContain("Sitemap: https://kaori.cloud/sitemap.xml");
+  const sitemap = await page.request.get("/sitemap.xml");
+  expect(sitemap.ok()).toBe(true);
+  expect(await sitemap.text()).toContain("<loc>https://kaori.cloud/</loc>");
+});
