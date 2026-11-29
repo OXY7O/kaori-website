@@ -264,7 +264,7 @@ def observe():
             if run.get("event") == "pull_request" and any(
                 other.get("event") == "pull_request"
                 and other.get("head_branch") == run.get("head_branch")
-                and othe(r.get("head_repository") or {}).get("full_name") == REPO
+                and (other.get("head_repository") or {}).get("full_name") == REPO
                 and other.get("id", 0) > run.get("id", 0)
                 for other in runs
             ):
