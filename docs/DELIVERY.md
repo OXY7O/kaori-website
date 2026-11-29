@@ -99,10 +99,11 @@ The signed and publicly deployed v0.1.1-rc.3 digest remains immutable. Its exact
 ## Runner and implementation parity
 
 CI runner labels and branch authority are documented in [`CI_CD.md`](CI_CD.md).
-Trusted Developer Check and Full Admission (source, container and browser)
-run on ephemeral GitHub-hosted `ubuntu-24.04` workers. Restricted
-`platform-ci` handles signed release publication/control; `kaori-ci`
-handles release deployment. Runner labels do not override repository or
+Trusted Developer Check routing, targeted source validation and Release
+Configuration, plus Full Admission (source, container and browser), run on
+ephemeral GitHub-hosted `ubuntu-24.04` workers. Developer Check Container
+Validation and signed release publication/control use restricted `platform-ci`;
+`kaori-ci` handles release deployment. Runner labels do not override repository or
 runner-group eligibility. Reference KAORI's existing workflows rather than
 introducing a parallel taxonomy.
 
