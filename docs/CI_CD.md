@@ -12,6 +12,79 @@ release runbooks or a reason to request the same Human UAT again.
 
 **Authority:** This website follows `OXY7O/KAORI/docs/engineering/KAORI_DELIVERY_WORKFLOW.md` and `docs/setup/GITHUB_ACTIONS_CI_CD.md`, with domain-appropriate website validation.
 
+## Delivery notifications — #329
+
+GitHub Actions remains the delivery authority. The shared Telegram topic
+**🔄 GitHub Actions** is a best-effort operator surface, separate from runtime
+alerts and Application notification channels. Reuse the existing KAORI bot.
+
+The Website pilot uses a scheduled observer from protected default branch
+`main` (every five minutes, subject to GitHub scheduling delays). The observer
+reads trusted workflow/run/job and governed PR metadata only. It never checks
+out PR code, downloads untrusted artifacts, deploys or publishes a release.
+The manual transport test also runs only from `main` and does not perform a
+delivery action. Repository workflow-write access remains a trust boundary:
+organization secrets are not an independent sandbox for repository writers.
+
+Configuration (selected public repositories only: Application, Website, Docs):
+
+| Name                             | Type / scope                |
+| -------------------------------- | --------------------------- |
+| TELEGRAM_BOT_TOKEN               | Organization Actions secret |
+| TELEGRAM_CHAT_ID                 | Organization Actions secret |
+| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID | Organization Actions secret |
+| TELEGRAM_NOTIFICATIONS_ENABLED   | Repository Actions variable |
+
+Keep all three shared values as secrets to avoid printing destination IDs in
+public Actions environment logs. Application currently reads the destination IDs
+from variables; retain its existing configuration until its separately reviewed
+migration. Do not remove existing repository overrides before verifying effective
+configuration and receipt. Set the per-repository enable flag to `true` only
+when ready for actual delivery. Missing/disabled configuration safely skips.
+Never put real credentials or destination IDs in code, issues or evidence.
+
+| Boundary                                  | Notification behavior                              |
+| ----------------------------------------- | -------------------------------------------------- |
+| Current Ready governed PR Developer Check | Actionable failure only                            |
+| Current staging-to-main promotion PR      | Actionable failure only                            |
+| Trusted staging Full Admission push       | Failure, source-only admission, or deployed RC/UAT |
+| Trusted main Full Admission push          | Source admission or failure, not a new stable      |
+| Manual RC publication                     | Publication success/failure, no deployment implied |
+| Manual RC deployment                      | Outcome; verify target and receipt before UAT      |
+| Explicit production release               | Verified release record or actionable failure      |
+
+The automatic Full Admission path emits one consolidated notification, not
+separate notifications for its child publication/deployment jobs. Cancelled,
+superseded, draft/currently non-ready PRs and routine PR success remain silent.
+The observer uses current PR readiness and exact current head, suppresses older
+validation runs when newer runs exist, and ignores unassociated PR runs rather
+than inventing context. It uses the actual completed run attempt, job conclusions,
+and release identity where verified. UAT readiness never implies Human Acceptance.
+
+Receipt artifacts contain only the source run ID and attempt, are retained for
+30 days, and are trusted only from the canonical observer on main. Serialized
+observer runs select one unnotified event per invocation within a two-hour
+lookback. This is bounded best-effort delivery, not an exactly-once guarantee:
+a successful send followed by a failed receipt upload may duplicate a message;
+a prolonged outage, large backlog or delayed schedule may miss events. The
+observer does not retry an ambiguous Telegram POST within the same execution.
+Review the authoritative Actions history if the observer fails. No transport
+failure changes admission, deployment or release status.
+
+After reviewed source promotion makes the observer available on the default
+branch, the operator may run:
+
+```bash
+gh workflow run telegram-github-actions.yml -R OXY7O/kaori-website --ref main -f transport_test=true
+```
+
+Verify the actual message in the intended topic and record the run URL and
+operator receipt without exposing destination IDs. Review representative live
+success/failure events without triggering unnecessary deployments. The existing
+release-contract test lane invokes the notification fixtures with Python 3 on
+the hosted runner; no external Python package is required. Application and Docs
+adoption require separate issue authority and real receipt evidence.
+
 ## Runner ownership
 
 As integrated into official `kaori/staging` through [PR #146](https://github.com/OXY7O/kaori-website/pull/146) and the [runtime remediation PR #149](https://github.com/OXY7O/kaori-website/pull/149), trusted Route Checks, Website Validation, and nonpublishing Full Admission run on ephemeral GitHub-hosted workers. Public fork feedback remains separate, and privileged release/deployment access stays restricted:
@@ -95,7 +168,7 @@ Dependabot **security updates** are independently active and generated [bot PR #
 
 Release and deployment configuration and secrets are exclusively scoped to the protected GitHub Environments `staging` and `production`. After the native Environment boundary, each resolver step binds its Environment configuration through a step-level `env` map using `vars.*`; `scripts/release/resolve-environment.sh` then validates and maps these runner inputs into the existing registry/SSH adapter names without logging values. GitHub configuration variables do not become shell environment variables merely by existing in the `vars` context. While old repository keys remain, GitHub's variable fallback can conceal missing Environment keys; operator must verify Environment values before deleting repository copies. Developer Check remains unprivileged and validates the release wiring contract; The former Environment Credential Preflight workflow was a one-time read-only diagnostic and is retired under Website #260 after both protected staging and production preflights passed; historical run links remain in the closure evidence. Mandatory admission and the signed release/target verification gates remain unchanged. Staging automatic RC activation remains Environment-scoped and default-off. **A push to main only runs admission; it cannot request production approval or publish a stable release.**
 
-**Accepted Website release presentation (#278):** The immutable static Astro footer retains the signed `Website build vX.Y.Z-rc.N` and a build-time source SHA. The separate `Website stable vX.Y.Z` appears only after the protected production workflow has published the GitHub stable Release **and** atomically committed a matching, host-served, read-only `release.json` alongside the deployment adapter's digest-bound `active.json`. Both same-origin no-store receipts must match the embedded build identity, each other and the selected signed digest; any missing/stale/wrong-image/rollback status falls back to `Stable release not verified`. This does not query GitHub in individual browsers, does not mutate the OCI build and does not turn merging to main into a production release. Actual browser output, signed host receipt, rootless/capability host evidence and rollback still require separate UAT; a CI build alone is not release acceptance.
+**Accepted Website release presentation (#278, simplified by #331):** The footer displays one version, `Website vX.Y.Z-rc.N` from the immutable build by default, or `Website vX.Y.Z` only when protected stable publication has committed matching same-origin `release.json` and `active.json` receipts. Embedded `data-build-version` and source SHA remain immutable, including after the visible label changes. Missing, stale or mismatched receipts retain the RC version; no browser GitHub query, OCI mutation or implied production release. Existing exact digest, host receipt, health, rollback and Human UAT gates remain required.
 
 **Static OCI context and runtime safety (#277):** `.dockerignore` now defaults to excluding every path, explicitly allowing only static Astro inputs and the single reviewed NGINX server config. The production stage copies generated `dist/` and NGINX config, never the repository tree or Node modules. The shared Website Compose runtime explicitly enforces `101:101`, read-only filesystem, `cap_drop: ALL`, `no-new-privileges`, bounded tmpfs and existing network/resource limits. Existing Docker smoke and release contracts check these properties; signed RC publishing retains Trivy HIGH/CRITICAL scanning and immutable digest/SBOM/provenance gates. The Alpine NGINX runtime is **not** distroless and a non-root process does **not** prove a rootless host Docker daemon. Host rootless/true shell-less feasibility belongs to separate read-only assessment #279, and any future runtime mutation requires staging, security-sensitive UAT and protected production approval.
 

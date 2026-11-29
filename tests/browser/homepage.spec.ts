@@ -333,26 +333,28 @@ async function mockWebsiteReleaseReceipts(
       // Astro can serialize an empty preview attribute as bare data-build-sha.
       // The signed OCI build always supplies a non-empty source SHA.
       .replace(/data-build-sha(?:="[^"]*")?(?=[\s>])/, `data-build-sha="${receiptSource}"`)
-      .replace("Website build development", "Website build v0.1.4-rc.1");
+      .replace("Website development", "Website v0.1.4-rc.1");
     expect(html).toContain(`data-build-sha="${receiptSource}"`);
     await route.fulfill({ response, body: html });
   });
   return requests;
 }
 
-const acceptedReceiptTest =
-  "show accepted stable and immutable RC build separately after signed receipt";
+const acceptedReceiptTest = "show only the verified deployed stable version after signed receipt";
 
 test(acceptedReceiptTest, async ({ page }) => {
   const requests = await mockWebsiteReleaseReceipts(page, { stable: true });
   await page.goto("/");
-  await expect(page.locator(".footer-release-version")).toHaveText("Website stable v0.1.4");
-  await expect(page.locator(".footer-build-version")).toHaveText("Website build v0.1.4-rc.1");
+  await expect(page.locator(".footer-release-version")).toHaveText("Website v0.1.4");
+  await expect(page.locator(".footer-release-details > span")).toHaveCount(1);
+  await expect(page.locator("[data-website-release]")).toHaveAttribute(
+    "data-build-version",
+    "v0.1.4-rc.1",
+  );
   expect(requests.count).toBe(2);
 });
 
-const unverifiedReceiptTest =
-  "keep release unverified on signed RC before stable or mismatched active digest";
+const unverifiedReceiptTest = "show only immutable RC when stable receipt is absent or mismatched";
 
 test(unverifiedReceiptTest, async ({ page }) => {
   for (const options of [{ stable: false }, { stable: true, mismatch: true }]) {
@@ -360,17 +362,17 @@ test(unverifiedReceiptTest, async ({ page }) => {
     const requests = await mockWebsiteReleaseReceipts(page, options);
     await page.goto("/");
     await expect.poll(() => requests.count).toBe(2);
-    await expect(page.locator(".footer-release-version")).toHaveText("Stable release not verified");
-    await expect(page.locator(".footer-build-version")).toHaveText("Website build v0.1.4-rc.1");
+    await expect(page.locator(".footer-release-version")).toHaveText("Website v0.1.4-rc.1");
+    await expect(page.locator(".footer-release-details > span")).toHaveCount(1);
   }
 });
 
 test("show the actual build identity in the website footer", async ({ page }) => {
-  const build = page.locator(".footer-build-version");
+  const build = page.locator(".footer-release-version");
   await expect(build).toBeVisible();
-  await expect(build).toHaveText(
-    /^Website build (?:development|v\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)$/,
-  );
+  await expect(page.locator(".footer-release-details > span")).toHaveCount(1);
+  await expect(page.locator(".footer-bottom")).not.toContainText("Public introduction");
+  await expect(build).toHaveText(/^Website (?:development|v\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)$/);
 });
 
 test("navigate and preserve theme through the real control", async ({ page }) => {

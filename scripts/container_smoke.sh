@@ -84,7 +84,10 @@ docker run --rm --network none --read-only --cap-drop ALL \
     done
     html="$(wget -q -O - http://127.0.0.1:8080/)"
     printf "%s" "$html" | grep -qi KAORI
-    printf "%s" "$html" | grep -Fq "Website build v0.1.0-rc.1"
+    printf "%s" "$html" | grep -Fq "data-build-version=\"v0.1.0-rc.1\"" || {
+      echo "BLOCK: immutable homepage build marker mismatch" >&2
+      exit 1
+    }
     verify_headers() {
       response_headers="$(wget -S -O /dev/null "$1" 2>&1)"
       printf "%s\n" "$response_headers" | grep -Eiq "^[[:space:]]*X-Content-Type-Options:[[:space:]]+nosniff[[:space:]]*$"
