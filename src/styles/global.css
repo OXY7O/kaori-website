@@ -892,12 +892,6 @@ svg {
   font-weight: 700;
   white-space: nowrap;
 }
-.footer-build-version {
-  color: var(--content-secondary);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  white-space: nowrap;
-}
 @media (max-width: 900px) {
   .footer-release-details {
     justify-content: flex-start;
