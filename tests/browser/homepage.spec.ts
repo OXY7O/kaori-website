@@ -539,7 +539,8 @@ test("render canonical search and social discovery metadata", async ({ page }) =
   await expect(page.locator('meta[property="og:url"]')).toHaveAttribute("content", canonical);
   await expect(page.locator('meta[name="twitter:title"]')).toHaveAttribute("content", title);
 
-  const data = JSON.parse((await page.locator('script[type="application/ld+json"]').textContent())!);
+  const jsonLd = await page.locator('script[type="application/ld+json"]').textContent();
+  const data = JSON.parse(jsonLd!);
   expect(data["@graph"]).toEqual(
     expect.arrayContaining([
       expect.objectContaining({
