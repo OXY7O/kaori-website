@@ -69,11 +69,15 @@ def recent_runs(path):
 
 
 def trusted_run(run, path):
+    # The workflow-file endpoint and canonical path establish workflow identity.
+    # GitHub may expose the run-name (including branch/SHA) as the name.
+    name = str(run.get("name") or "")
+    expected = WORKFLOWS[path]
     return (
         run.get("path") == ".github/workflows/" + path
-        and run.get("name") == WORKFLOWS[path]
+        and (name == expected or name.startswith(expected + " · "))
         and run.get("status") == "completed"
-        and run.get("head_repository", {}).get("full_name") == REPO
+        and (run.get("head_repository") or {}).get("full_name") == REPO
         and bool(SHA.fullmatch(str(run.get("head_sha", ""))))
         and isinstance(run.get("id"), int)
         and isinstance(run.get("run_attempt"), int)
@@ -247,7 +251,7 @@ def observe():
         r["id"] for r in recent_runs(OBSERVER)
         if r.get("path") == ".github/workflows/" + OBSERVER
         and r.get("head_branch") == "main"
-        and r.get("head_repository", {}).get("full_name") == REPO
+        and (r.get("head_repository") or {}).get("full_name") == REPO
         and r.get("event") in {"schedule", "workflow_dispatch"}
         and r.get("status") == "completed"
     }
@@ -260,7 +264,7 @@ def observe():
             if run.get("event") == "pull_request" and any(
                 other.get("event") == "pull_request"
                 and other.get("head_branch") == run.get("head_branch")
-                and other.get("head_repository", {}).get("full_name") == REPO
+                and (other.get("head_repository") or {}).get("full_name") == REPO
                 and other.get("id", 0) > run.get("id", 0)
                 for other in runs
             ):
