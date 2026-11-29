@@ -61,7 +61,7 @@ def time_of(value):
 
 
 def recent_runs(path):
-    payload = github("/actions/workflows/" + path + "/runs?status=completed&per_page=100")
+    payload = github("/actions/workflows/" + path + "/runs?per_page=100")
     runs = payload["workflow_runs"]
     if len(runs) == 100 and time_of(runs[-1].get("updated_at")) >= datetime.now(timezone.utc) - MAX_AGE:
         raise RuntimeError("Observer window exceeds bounded run inventory.")
@@ -249,15 +249,25 @@ def observe():
         and r.get("head_branch") == "main"
         and r.get("head_repository", {}).get("full_name") == REPO
         and r.get("event") in {"schedule", "workflow_dispatch"}
+        and r.get("status") == "completed"
     }
     candidates = []
     for path in WORKFLOWS:
-        for run in recent_runs(path):
+        runs = recent_runs(path)
+        for run in runs:
+            # Suppress historical PR failures when a newer validation exists,
+            # including a queued/in-progress Ready run for the same branch.
+            if run.get("event") == "pull_request" and any(
+                other.get("event") == "pull_request"
+                and other.get("head_branch") == run.get("head_branch")
+                and other.get("head_repository", {}).get("full_name") == REPO
+                and other.get("id", 0) > run.get("id", 0)
+                for other in runs
+            ):
+                continue
             if trusted_run(run, path) and time_of(run.get("updated_at")) >= cutoff and run.get("conclusion") in FAILURES | {"success"}:
                 candidates.append((path, run))
     for path, run in sorted(candidates, key=lambda item: time_of(item[1].get("updated_at"))):
-        if already_notified(run, observer_ids):
-            continue
         pull = None
         if run["event"] == "pull_request":
             associations = run.get("pull_requests", [])
@@ -287,7 +297,7 @@ def observe():
                 # Missing release metadata cannot become invented release identity.
                 identity = None
         event = classify(path, run, jobs, pull=pull, release=identity)
-        if not event:
+        if not event or already_notified(run, observer_ids):
             continue
         send(render(event, run, jobs, identity, context_for(run, pull)))
         name = receipt_name(run)
