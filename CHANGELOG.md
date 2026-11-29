@@ -2,6 +2,38 @@
 
 User-facing changes to the public KAORI Website, listed by **published stable releases**. RC builds are staging candidates, not stable releases. For the full signed artifact, Human UAT and deployment evidence, follow the linked release notes.
 
+## [0.1.5] — 2026-11-29
+
+A clearer search identity, refreshed security dependencies and privacy-conscious
+visitor analytics, preserving the established public Website experience.
+
+### Improved
+
+- Canonical search metadata, structured site identity and consistent social previews.
+- Explicit-consent analytics, opt-out safeguards and sanitized event data.
+- Reviewed Astro, Node.js, npm, browser tooling and digest-pinned NGINX updates.
+- Permanent Website analytics runtime activation after approved 90-day retention,
+  controlled timer UAT and notification handoff; visitor consent remains opt-in.
+
+### Fixed
+
+- Updated Astro to 7.4.13, containing fixes for the two reported vulnerabilities.
+- Preserved security headers and immutable caching on Astro assets.
+
+### Release identity
+
+- [Published stable v0.1.5](https://github.com/OXY7O/kaori-website/releases/tag/v0.1.5)
+  from [promotion PR #321](https://github.com/OXY7O/kaori-website/pull/321),
+  protected main `c3c05e4a6a94c9078057f9ab893a70161c8ae54a`.
+- Signed candidate [v0.1.5-rc.12](https://github.com/OXY7O/kaori-website/releases/tag/v0.1.5-rc.12),
+  source `51c48f7e98dc7045a0f156cd6219acee1af3129b`.
+- Immutable OCI digest: `sha256:785f5c9240cbffcffa2f84ca1b68b1febdefc7f5dbf4511fc1d424530052d92b`.
+- [Public Human UAT](https://github.com/OXY7O/kaori-website/issues/312#issuecomment-7253231631)
+  and [protected production release #46249616968](https://github.com/OXY7O/kaori-website/actions/runs/46249616968)
+  SUCCESS; same signed digest and runtime reused without rebuild or replacement.
+
+See [v0.1.5 release notes](docs/releases/v0.1.5.md).
+
 ## [0.1.4] — 2026-11-22
 
 A more trustworthy Website release identity and a smaller runtime privilege
