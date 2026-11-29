@@ -28,12 +28,12 @@ organization secrets are not an independent sandbox for repository writers.
 
 Configuration (selected public repositories only: Application, Website, Docs):
 
-| Name                               | Type / scope                         |
-| ---------------------------------- | ------------------------------------ |
-| TELEGRAM_BOT_TOKEN                 | Organization Actions secret          |
-| TELEGRAM_CHAT_ID                   | Organization Actions secret          |
-| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID   | Organization Actions secret          |
-| TELEGRAM_NOTIFICATIONS_ENABLED    | Repository Actions variable          |
+| Name                             | Type / scope                |
+| -------------------------------- | --------------------------- |
+| TELEGRAM_BOT_TOKEN               | Organization Actions secret |
+| TELEGRAM_CHAT_ID                 | Organization Actions secret |
+| TELEGRAM_GITHUB_ACTIONS_TOPIC_ID | Organization Actions secret |
+| TELEGRAM_NOTIFICATIONS_ENABLED   | Repository Actions variable |
 
 Keep all three shared values as secrets to avoid printing destination IDs in
 public Actions environment logs. Application currently reads the destination IDs
