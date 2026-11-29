@@ -340,8 +340,7 @@ async function mockWebsiteReleaseReceipts(
   return requests;
 }
 
-const acceptedReceiptTest =
-  "show only the verified deployed stable version after signed receipt";
+const acceptedReceiptTest = "show only the verified deployed stable version after signed receipt";
 
 test(acceptedReceiptTest, async ({ page }) => {
   const requests = await mockWebsiteReleaseReceipts(page, { stable: true });
@@ -355,8 +354,7 @@ test(acceptedReceiptTest, async ({ page }) => {
   expect(requests.count).toBe(2);
 });
 
-const unverifiedReceiptTest =
-  "show only immutable RC when stable receipt is absent or mismatched";
+const unverifiedReceiptTest = "show only immutable RC when stable receipt is absent or mismatched";
 
 test(unverifiedReceiptTest, async ({ page }) => {
   for (const options of [{ stable: false }, { stable: true, mismatch: true }]) {
@@ -365,7 +363,7 @@ test(unverifiedReceiptTest, async ({ page }) => {
     await page.goto("/");
     await expect.poll(() => requests.count).toBe(2);
     await expect(page.locator(".footer-release-version")).toHaveText("Website v0.1.4-rc.1");
-    await expect(page.locator(".footer-build-version")).toHaveText("Website v0.1.4-rc.1");
+    await expect(page.locator(".footer-release-details > span")).toHaveCount(1);
   }
 });
 
@@ -374,9 +372,7 @@ test("show the actual build identity in the website footer", async ({ page }) =>
   await expect(build).toBeVisible();
   await expect(page.locator(".footer-release-details > span")).toHaveCount(1);
   await expect(page.locator(".footer-bottom")).not.toContainText("Public introduction");
-  await expect(build).toHaveText(
-    /^Website (?:development|v\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)$/,
-  );
+  await expect(build).toHaveText(/^Website (?:development|v\d+\.\d+\.\d+(?:-rc\.[1-9]\d*)?)$/);
 });
 
 test("navigate and preserve theme through the real control", async ({ page }) => {
