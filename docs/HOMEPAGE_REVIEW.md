@@ -20,7 +20,7 @@ Single public informational Home Page at `https://kaori.cloud` only. It is not a
 5. Domain-filterable integration ecosystem examples (illustrative, scalable)
 6. External authority → KAORI normalized context, workflows, evidence and governance → operational clarity
 7. Clearly-marked conceptual product experience
-8. Curiosity-led CTA and owner/contact footer
+8. Curiosity-led CTA and project-first community footer (updated by #338)
 
 ## Safety / accuracy
 
@@ -78,7 +78,7 @@ Maintainer screenshot review approved a targeted visual refinement, not a wholes
 - **Architecture:** external systems authoritative; KAORI normalizes, orchestrates, correlates, commits evidence, governs; output is shared context and clarity. Diagram must not describe KAORI as passive middleware.
 - **Experience:** accessible illustration rather than fake data screenshot; committed evidence, relationships and governed workflows; no invented performance or counts.
 - **CTA:** curiosity-led `Discover how KAORI works.` paired with clear link to authorized app and architecture.
-- **Footer:** maintainer-provided owner Lethisa Putri and `lethisaputri@gmail.com` with functional `mailto:` contact; do not invent social profiles. Keep existing OXY7 ORBITAL attribution.
+- **Footer (historical):** the original acceptance specified personal owner/contact attribution. That presentation is superseded by #338; keep the existing OXY7 ORBITAL project attribution and use official project channels.
 
 **Mandatory real-browser gate before human acceptance:** check loaded CSS and initial theme/persistence (light/dark) across all sections, 1366/1440 desktop, 768/1024 tablet, 375/390/430 mobile, 200% zoom, no horizontal overflow, accessible category filtering/keyboard/ARIA pressed, reduced-motion and contrast. Browser PASS requires actual evidence beyond Astro build or HTTPS readiness. A successful signed RC/host deploy allows review but does not close #3 automatically.
 
@@ -91,9 +91,9 @@ Follow-up to the live RC.5 browser review. **This approval concerns the exact pi
 - Replace the detached `Capability-first · Provider-second` token with a branded Violet statement, `Capabilities lead. Tools connect.`, explaining source authority without naming providers as necessarily GA-integrated.
 - Hide `X of Y examples` marketing counters while keeping semantic `aria-live` announcements for category filtering; retain accessible filters and progressive disclosure.
 - Introduce a concise Violet-dot ecosystem statement instead of the technical, apologetic availability disclaimer. The public copy must not imply all provider examples are connected or GA-supported; integration readiness remains governed in KAORI.
-- Remove only the redundant `Get in touch` mailto-with-subject button; retain Lethisa Putri's actual contact email and working `Contact us` link.
+- Historical #41 removed the redundant personal contact CTA. #338 supersedes the remaining personal contact presentation; it must not be restored in new builds.
 
-Before acceptance: confirm the artwork actually loads from the **signed deployed digest** in Firefox/Chromium and light/dark, with no caption leakage or stretching; category/filter behavior, readable Violet panel, footer contact on mobile/desktop, and the existing app/edge readiness. Static build and HTTPS health do not prove a visual PASS.
+Before acceptance: confirm the artwork actually loads from the **signed deployed digest** in Firefox/Chromium and light/dark, with no caption leakage or stretching; category/filter behavior, readable Violet panel, the then-current footer navigation on mobile/desktop, and the existing app/edge readiness. Static build and HTTPS health do not prove a visual PASS.
 
 ## RC.6 post-deployment visual review — six copy and contrast fixes (#46)
 
@@ -161,3 +161,9 @@ The KAORI maintainer confirmed the origin and current use of the Website's three
 - **Retired Website artwork:** `public/branding/kaori-operations-fabric.svg` was designed by the KAORI team and previously copied from the Application. It is no longer used by the current Website frontend and is removed **from the Website repository only**. This historical note is retained for audit traceability, and no Application assets are changed.
 
 This is a **maintainer-reported creation/provenance record**, not independent proof of exclusive copyright or a legal clearance of AI generation inputs, service terms, third-party rights, or trademark grants. The proposed Apache-2.0 scope is for **rights-cleared Website source code only**; branding, imagery, and third-party assets require their own explicit scope and attribution. Upstream [KAORI rights audit #4212](https://github.com/OXY7O/KAORI/issues/4212) remains **NO-GO** for relicensing and general external contribution launch until its historical exposure review and per-repository human authorization are completed. No `LICENSE`, `NOTICE`, deployment, release, or production rights are changed by this asset-retirement step.
+
+## Project-first community footer — #338
+
+The maintainer approved replacing personal owner/contact presentation with the **Community** column on 2026-12-04. Keep the existing Violet layout, OXY7 ORBITAL attribution, analytics privacy controls, copyright and verified deployed release label. Route general conversation to the central KAORI Discussions, Website feedback to the Website issue tracker, security findings to the existing private advisory route, and contribution/governance to the approved repository policies. Contributor activity is attributed by GitHub, not by an invented maintainer roster. The controlled external contribution boundary under KAORI #4212/#4217 remains unchanged. Application and Docs alignment is deferred; no implementation in either repository is authorized by this Website issue.
+
+Verify the new navigation and absence of personal contact markup through the existing browser regression, both themes and all canonical viewport widths. Human acceptance of a signed deployed candidate remains mandatory.

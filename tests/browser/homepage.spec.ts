@@ -521,10 +521,33 @@ test(communityRoutingTest, async ({ page }) => {
     "href",
     "https://github.com/OXY7O/kaori-website/security/advisories/new",
   );
-  for (const link of [issueLink, securityLink]) {
+  const community = footer.locator(".footer-community");
+  await expect(community.getByText("Community", { exact: true })).toBeVisible();
+  const destinations = [
+    ["GitHub", "https://github.com/OXY7O/KAORI"],
+    ["Discussions", "https://github.com/OXY7O/KAORI/discussions"],
+    ["Contributing", "https://github.com/OXY7O/kaori-website/blob/main/CONTRIBUTING.md"],
+    ["Project governance", "https://github.com/OXY7O/.github/blob/main/GOVERNANCE.md"],
+    ["Website contributors", "https://github.com/OXY7O/kaori-website/graphs/contributors"],
+    ["Website issues", "https://github.com/OXY7O/kaori-website/issues"],
+  ] as const;
+  await expect(community.getByRole("link")).toHaveCount(destinations.length);
+  for (const [name, href] of destinations) {
+    const link = community.getByRole("link", { name, exact: true });
+    await expect(link).toHaveAttribute("href", href);
     await expect(link).toBeVisible();
     await expect(link).not.toHaveAttribute("target", "_blank");
   }
+  const releases = footer.getByRole("link", { name: "Release notes", exact: true });
+  await expect(releases).toHaveAttribute("href", "https://github.com/OXY7O/kaori-website/releases");
+  for (const link of [issueLink, securityLink, releases]) {
+    await expect(link).toBeVisible();
+    await expect(link).not.toHaveAttribute("target", "_blank");
+  }
+  await expect(footer.getByText("Owner & Contact", { exact: true })).toHaveCount(0);
+  await expect(footer.getByRole("link", { name: "Contact us" })).toHaveCount(0);
+  await expect(page.locator('a[href^="mailto:" i]')).toHaveCount(0);
+  await expect(page.locator("footer")).not.toContainText(/[\w.+-]+@[\w.-]+\.[a-z]{2,}/i);
 });
 
 test("render canonical search and social discovery metadata", async ({ page }) => {
