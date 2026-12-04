@@ -142,3 +142,12 @@ rules take precedence for branch, review, admission and release.
 ## Browser quality candidate (#58)
 
 Browser execution uses pinned Playwright/axe dependencies and `npm run test:browser` after `npm run build`. The CI Full Admission workflow records screenshots, axe results, traces, and lab-only performance evidence; see `docs/BROWSER_QA.md`. This does not replace human acceptance or field INP/Core Web Vitals. The DevContainer needs an explicitly installed Chromium browser; browser dependencies are **not** included in the runtime website Docker image.
+
+## Nonpublishing container validation registry context — #344
+
+The existing container smoke check uses a temporary empty Docker CLI
+configuration for public upstream dependencies. It does not use or modify
+persistent runner registry credentials or receive release credentials. If
+anonymous pulls are unavailable or rate-limited, validation fails closed;
+resolve access through the approved runner dependency-authentication procedure
+(KAORI #5975), not by bypassing Trivy or adding an unreviewed mirror.

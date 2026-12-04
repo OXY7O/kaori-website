@@ -3,6 +3,11 @@ set -Eeuo pipefail
 [[ ${1:-} =~ ^[a-f0-9]{40}$ ]] || { echo 'BLOCK: exact source SHA required' >&2; exit 1; }
 source_sha="$1"
 test "$(git rev-parse HEAD)" = "$source_sha" || { echo 'BLOCK: checked out SHA mismatch' >&2; exit 1; }
+# This nonpublishing check pulls public upstream dependencies only. Do not
+# inherit persistent runner registry credentials or mutate their configuration.
+docker_config="$(mktemp -d)"
+export DOCKER_CONFIG="$docker_config"
+trap 'rm -rf -- "$docker_config"' EXIT
 docker info >/dev/null
 docker compose version >/dev/null
 export KAORI_WEBSITE_IMAGE="example.invalid/kaori-website@sha256:$(printf '%064d' 0)"
@@ -38,7 +43,7 @@ fi
 # The release metadata is NOT baked into the signed static OCI image.
 # Exercise the exact read-only mount NGINX uses for a postpublication receipt.
 metadata_fixture="$(mktemp -d)"
-trap 'rm -rf -- "$metadata_fixture"' EXIT
+trap 'rm -rf -- "$metadata_fixture" "$docker_config"' EXIT
 chmod 0755 "$metadata_fixture"
 printf '{"schema":1,"smoke":"receipt-only"}\n' > "$metadata_fixture/release.json"
 chmod 0644 "$metadata_fixture/release.json"
