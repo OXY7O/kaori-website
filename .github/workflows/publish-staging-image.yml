@@ -11,6 +11,7 @@ permissions:
   contents: write
   actions: read
   id-token: write
+  packages: write
 concurrency:
   group: kaori-website-rc
   cancel-in-progress: false
@@ -121,8 +122,3 @@ jobs:
         env:
           RC_TAG: ${{ steps.candidate.outputs.tag }}
         run: bash scripts/release/publish-candidate.sh publish
-      - name: Logout of registry
-        if: always()
-        shell: bash
-        run: |
-          if [[ -n "$REGISTRY_HOST" ]]; then docker logout "$REGISTRY_HOST" || true; fi

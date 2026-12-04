@@ -228,3 +228,14 @@ A new reviewed staging SHA and its own signed RC are required before a real
 private deployment attempt; do not mutate or relabel the accepted RC.1 image.
 Full Admission, private host health, independent production health, browser
 review and Human Acceptance remain separate evidence.
+
+## Organization-owned artifact distribution — Website #342
+
+The approved destination is `ghcr.io/oxy7o/kaori-website`, under KAORI #5972.
+The pilot retains the legacy registry adapter until a signed GHCR RC is
+admitted, deployed and Human Accepted. Existing releases, exact source SHA,
+registry-qualified digest, signature and attestation evidence remain immutable.
+Registry selection is protected Environment configuration; the staging and
+production identities must match the accepted candidate at stable publication.
+See [CI/CD](CI_CD.md#organization-owned-ghcr-migration--website-342) for cutover
+and operator prerequisites. No historical artifact is silently relabeled.

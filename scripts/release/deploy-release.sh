@@ -47,7 +47,12 @@ fi
 [[ "${KAORI_WEBSITE_ATTACH_EXISTING_EDGE:-0}" =~ ^[01]$ ]] || fail 'public edge deployment option must be 0 or 1'
 [[ -n "${REGISTRY_HOST:-}" && "$REGISTRY_IMAGE" == "$REGISTRY_HOST/"* ]] || fail 'website registry variables missing or inconsistent'
 [[ "$REGISTRY_IMAGE" == */kaori-website ]] || fail 'website image namespace is not dedicated; deployment blocked'
-[[ -n "${REGISTRY_USER:-}" && -n "${REGISTRY_PASSWORD:-}" ]] || fail 'registry credentials missing'
+if [[ "$REGISTRY_HOST" == ghcr.io ]]; then
+  [[ "$REGISTRY_IMAGE" == ghcr.io/oxy7o/kaori-website ]] || fail 'GHCR must use the organization-owned Website package'
+fi
+if [[ "$REGISTRY_HOST" != ghcr.io ]]; then
+  [[ -n "${REGISTRY_USER:-}" && -n "${REGISTRY_PASSWORD:-}" ]] || fail 'registry credentials missing'
+fi
 [[ -n "${WEBSITE_HOST:-}" && -n "${WEBSITE_SSH_USER:-}" ]] || fail 'website deployment host/user missing'
 [[ "$WEBSITE_HOST" =~ ^[a-zA-Z0-9._-]+$ && "$WEBSITE_SSH_USER" =~ ^[a-zA-Z0-9._-]+$ ]] || fail 'invalid SSH host or username'
 port="${WEBSITE_SSH_PORT:-22}"
@@ -119,6 +124,15 @@ digest="$(grep -oE 'Immutable digest: sha256:[a-f0-9]{64}' <<<"$body" | head -n1
 [[ "$digest" =~ ^sha256:[a-f0-9]{64}$ ]] || fail 'RC release has no immutable digest'
 image_ref="$REGISTRY_IMAGE@$digest"
 [[ "$body" == *"Deployment authority: $image_ref"* ]] || fail 'RC registry identity does not match website configuration'
+# A GHCR package starts private by default. Require actual anonymous access before any SSH mutation.
+if [[ "$REGISTRY_HOST" == ghcr.io ]]; then
+  (
+    umask 077
+    export DOCKER_CONFIG="$(mktemp -d)"
+    trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
+    docker manifest inspect "$image_ref" >/dev/null
+  ) || fail 'GHCR candidate is not anonymously accessible; verify approved package visibility'
+fi
 echo "Accepted RC $RC_TAG: source $ACCEPTED_SHA; digest $digest"
 if [[ "$mode" == preflight ]]; then
   echo 'PASS: source, immutable prerelease evidence and required credential names are present'
@@ -197,7 +211,11 @@ scp "${scp_opts[@]}" -r deploy/server "$target:$remote_release/"
   printf 'set -Eeuo pipefail\n'
   printf 'deploy_root=%q\nremote_release=%q\nremote_state_dir=%q\nruntime_env=%q\n' "$WEBSITE_DEPLOY_ROOT" "$remote_release" "$remote_state_dir" "$runtime_env"
   printf 'runtime_project=%q\nruntime_loopback=%q\n' "$runtime_project" "$runtime_loopback"
-  printf 'registry_host=%q\nregistry_user=%q\nregistry_pass=%q\n' "$REGISTRY_HOST" "$REGISTRY_USER" "$REGISTRY_PASSWORD"
+  if [[ "$REGISTRY_HOST" == ghcr.io ]]; then
+    printf 'registry_host=%q\nregistry_user=%q\nregistry_pass=%q\n' "$REGISTRY_HOST" '' ''
+  else
+    printf 'registry_host=%q\nregistry_user=%q\nregistry_pass=%q\n' "$REGISTRY_HOST" "$REGISTRY_USER" "$REGISTRY_PASSWORD"
+  fi
   printf 'image_ref=%q\nsource_sha=%q\nrelease_tag=%q\n' "$image_ref" "$ACCEPTED_SHA" "$RC_TAG"
   printf 'attach_existing_edge=%q\n' "${KAORI_WEBSITE_ATTACH_EXISTING_EDGE:-0}"
   cat <<'REMOTE_DEPLOY'
@@ -206,7 +224,9 @@ chmod 700 "$docker_config"
 cleanup_remote() { rm -rf -- "$docker_config"; }
 trap cleanup_remote EXIT
 export DOCKER_CONFIG="$docker_config"
-printf '%s' "$registry_pass" | docker login "$registry_host" --username "$registry_user" --password-stdin >/dev/null
+if [[ "$registry_host" != ghcr.io ]]; then
+  printf '%s' "$registry_pass" | docker login "$registry_host" --username "$registry_user" --password-stdin >/dev/null
+fi
 test -s "$remote_release/server/deploy.sh"
 if [[ "$attach_existing_edge" == 1 ]]; then
   test -s "$remote_release/server/reattach-existing-site.sh"
@@ -279,7 +299,9 @@ fi
 if [[ "$attach_existing_edge" == 1 ]]; then
   bash "$remote_release/server/reattach-existing-site.sh" attach
 fi
-docker logout "$registry_host" >/dev/null 2>&1 || true
+if [[ "$registry_host" != ghcr.io ]]; then
+  docker logout "$registry_host" >/dev/null 2>&1 || true
+fi
 REMOTE_DEPLOY
 } | ssh "${ssh_opts[@]}" "$target" 'bash -se'
 if [[ "${KAORI_WEBSITE_ATTACH_EXISTING_EDGE:-0}" == 1 ]]; then

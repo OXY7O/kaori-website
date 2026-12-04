@@ -17,6 +17,9 @@ done
   fail 'explicit stable version and promotion PR are required'
 [[ "$REGISTRY_IMAGE" == "$REGISTRY_HOST/"* && "$REGISTRY_IMAGE" == */kaori-website ]] ||
   fail 'dedicated Website image authority missing'
+if [[ "$REGISTRY_HOST" == ghcr.io ]]; then
+  [[ "$REGISTRY_IMAGE" == ghcr.io/oxy7o/kaori-website ]] || fail 'GHCR must use the organization-owned Website package'
+fi
 [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] ||
   fail 'main checkout identity mismatch'
 api="https://api.github.com/repos/$GITHUB_REPOSITORY"
@@ -147,7 +150,10 @@ if [[ "$mode" == preflight ]]; then
   echo 'PASS: trusted UAT, independent promotion review and immutable main/RC identity; no mutation'
   exit 0
 fi
-for name in REGISTRY_USER REGISTRY_PASSWORD WEBSITE_HOST WEBSITE_SSH_USER WEBSITE_DEPLOY_ROOT WEBSITE_SSH_KEY WEBSITE_KNOWN_HOSTS; do
+if [[ "$REGISTRY_HOST" != ghcr.io ]]; then
+  [[ -n "${REGISTRY_USER:-}" && -n "${REGISTRY_PASSWORD:-}" ]] || fail 'legacy registry credentials missing'
+fi
+for name in WEBSITE_HOST WEBSITE_SSH_USER WEBSITE_DEPLOY_ROOT WEBSITE_SSH_KEY WEBSITE_KNOWN_HOSTS; do
   [[ -n "$(printenv "$name" || true)" ]] || fail "missing production verification credential $name"
 done
 [[ "$WEBSITE_DEPLOY_ROOT" == /opt/kaori-website &&
@@ -276,8 +282,12 @@ REMOTE_PROBE
 }
 
 # Independently validate the exact subject signed by the current or legacy RC publisher.
-printf '%s' "$REGISTRY_PASSWORD" | DOCKER_CONFIG="$tmp/docker" docker login "$REGISTRY_HOST" \
-  --username "$REGISTRY_USER" --password-stdin >/dev/null
+# Public GHCR verification needs no persistent credentials or package-write token.
+export DOCKER_CONFIG="$tmp/docker"
+if [[ "$REGISTRY_HOST" != ghcr.io ]]; then
+  printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" \
+    --username "$REGISTRY_USER" --password-stdin >/dev/null
+fi
 identity=''
 for workflow in quality.yml publish-staging-image.yml; do
   for branch in kaori/staging kaori/rc-request; do

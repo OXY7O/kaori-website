@@ -937,3 +937,15 @@ location explicitly preserves these headers when declaring its own cache
 policy; the container smoke test verifies actual HTTP responses. The
 shared edge remains authoritative for public HTTPS, TLS and edge headers;
 origin smoke evidence does not replace public response verification.
+
+## GHCR cutover and rollback — Website #342
+
+For the authorized public organization package, the deployment adapter uses an
+isolated anonymous registry context; it does not forward the publisher token.
+Before cutover, verify the actual current and previous release receipts and
+availability of their original registry-qualified digests. Retain Docker Hub
+images and required read access for recovery. A registry migration does not
+change the existing Compose project, public edge, SSH boundary or accepted
+artifact identity. Verify rollback in the approved UAT procedure; do not prune
+rollback images or change historical receipts. See the
+[CI/CD cutover sequence](CI_CD.md#organization-owned-ghcr-migration--website-342).
