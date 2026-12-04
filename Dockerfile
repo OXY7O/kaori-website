@@ -14,8 +14,15 @@ ENV PUBLIC_KAORI_WEBSITE_VERSION=${APP_VERSION} \
     PUBLIC_KAORI_WEBSITE_BUILD_SHA=${APP_BUILD_SHA}
 RUN npm run check && npm run build && test -s dist/index.html
 
-# Digest-pinned NGINX 1.31.9 on Alpine 3.24; Trivy remains authoritative.
-FROM ghcr.io/nginx/nginx-unprivileged:1.31.9-alpine3.24-slim@sha256:75e85a09b0f25bd46d49a9fd85589ffa70b0459c8ed5ee0dc6596fd642e1f829 AS production
+# Digest-pinned NGINX 1.31.10 on Alpine 3.24; Trivy remains authoritative.
+FROM ghcr.io/nginx/nginx-unprivileged:1.31.10-alpine3.24-slim@sha256:fb5a2e7312fbeb24915eae41ed734b0ad0dcb1d58c25fd02087a09f548905c7c AS production
+# Temporary explicit Alpine 3.24 security fixes (#340); remove after a
+# refreshed upstream digest includes the fixes and passes Container Admission.
+USER root
+RUN apk add --no-cache --upgrade \
+    busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+    libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
+USER 101:101
 ARG APP_BUILD_SHA
 ARG APP_VERSION=0.1.0-dev
 ARG APP_BUILD_DATE
