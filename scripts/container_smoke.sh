@@ -78,7 +78,7 @@ docker run --rm --network none --read-only --cap-drop ALL \
       test ! -e "$forbidden"
     done
     # Capture actual runtime package versions for the admission evidence.
-    apk info -v busybox busybox-binsh ssl_client libcrypto3 libssl3
+    apk info -v | grep -E "^(busybox|busybox-binsh|ssl_client|libcrypto3|libssl3)-[0-9]"
     nginx -t
     nginx -g "daemon off;" &
     nginx_pid="$!"
