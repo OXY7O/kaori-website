@@ -344,6 +344,6 @@ test("GHCR publisher has scoped package write and deployment never receives its 
   assert.ok(publisher.includes('REGISTRY_PASSWORD="$GH_TOKEN"'));
   assert.ok(publisher.includes('export DOCKER_CONFIG="$(mktemp -d)"'));
   assert.ok(deploy.includes('docker manifest inspect "$image_ref"'));
-  assert.ok(deploy.includes('"$REGISTRY_HOST" \'\' \'\''));
+  assert.ok(deploy.includes(`"$REGISTRY_HOST" '' ''`));
   assert.doesNotMatch(deploy, /REGISTRY_PASSWORD="\$GH_TOKEN"/);
 });
