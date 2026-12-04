@@ -248,6 +248,7 @@ jobs:
       contents: write
       actions: read
       id-token: write
+      packages: write
     outputs:
       tag: ${{ steps.candidate.outputs.tag }}
     env:
@@ -326,11 +327,6 @@ jobs:
         env:
           RC_TAG: ${{ steps.candidate.outputs.tag }}
         run: bash scripts/release/publish-candidate.sh publish
-      - name: Logout of release registry
-        if: always()
-        shell: bash
-        run: |
-          if [[ -n "$REGISTRY_HOST" ]]; then docker logout "$REGISTRY_HOST" || true; fi
 
   staging-rc-deploy:
     name: Deploy Accepted Staging RC

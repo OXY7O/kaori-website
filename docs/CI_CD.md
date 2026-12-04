@@ -398,3 +398,33 @@ The stable release is **metadata promotion** and the live Website may still
 display the original signed `-rc.N` build footer, intentionally preserving
 the byte-identical artifact. Do not claim stable-source rebuild or a separate
 runtime when there is none.
+
+## Organization-owned GHCR migration — Website #342
+
+The Website pilot under KAORI #5972 preserves both registry adapters during
+transition. The protected staging and production Environment registry values
+remain operator-owned. For GHCR, set the host to `ghcr.io` and image to
+`ghcr.io/oxy7o/kaori-website`. The trusted RC publisher uses its job-scoped
+GitHub token with package-write permission, isolated Docker configuration,
+and existing OIDC Cosign signing. No package-write credential is passed to the
+remote deployment host. Deployment and stable verification require public GHCR
+access; private packages are not supported by this pilot. Legacy registry
+credentials remain available only for the legacy path.
+
+Before cutover, pause automatic staging activation in the protected staging
+Environment. Complete review and admission, check package creation rights,
+repository linkage, approved visibility and historical Docker Hub rollback
+availability. Set the staging registry identity only after the reviewed source
+is admitted and select a new, unused RC. The first GHCR package can initially
+be private: confirm authorized public visibility and anonymous exact-digest
+access before manual Release Deployment. Never bypass the signed RC or
+publication rights checks if package creation or tag uniqueness fails. After
+successful staging deployment and Human UAT, align production registry identity
+for the accepted GHCR candidate, then use the existing protected promotion
+and release workflow. Re-enable automatic staging only after qualification.
+
+Do not delete legacy packages or credentials during the transition. Old
+release receipts retain their original registry-qualified digest. Validate
+previous image availability and rollback on the actual target. External
+Docker Hub base images and tools are a separate dependency-authentication
+concern; GHCR ownership alone cannot resolve an expired runner Docker Hub PAT.

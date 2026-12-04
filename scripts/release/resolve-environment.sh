@@ -19,6 +19,9 @@ image="${KAORI_WEBSITE_DOCKER_REGISTRY_IMAGE:-}"
 [[ -n "$host" && "$host" =~ ^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$ ]] || fail 'registry host invalid'
 [[ "$image" == "$host/"* && "$image" == */kaori-website && "$image" != *' '* && "$image" != *':'* ]] ||
   fail 'registry image namespace invalid'
+if [[ "$host" == ghcr.io ]]; then
+  [[ "$image" == ghcr.io/oxy7o/kaori-website ]] || fail 'GHCR must use the organization-owned Website package'
+fi
 put REGISTRY_HOST "$host"
 put REGISTRY_IMAGE "$image"
 

@@ -75,7 +75,16 @@ tag="${RC_TAG:?}"
 [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-rc\.[1-9][0-9]*$ ]] || fail 'candidate must use vX.Y.Z-rc.N'
 [[ -n "$host" && "$image" == "$host/"* && "$host" != *://* ]] || fail 'registry variables missing or inconsistent'
 [[ "$image" == */kaori-website ]] || fail 'website image must use dedicated /kaori-website repository, never KAORI Application image'
-[[ -n "${REGISTRY_USER:-}" && -n "${REGISTRY_PASSWORD:-}" ]] || fail 'registry credentials missing'
+if [[ "$host" == ghcr.io ]]; then
+  [[ "$image" == ghcr.io/oxy7o/kaori-website ]] || fail 'GHCR must use the organization-owned Website package'
+fi
+if [[ "$host" == ghcr.io ]]; then
+  # The trusted publisher's job-scoped GitHub token is never a remote deployment credential.
+  REGISTRY_USER="${GITHUB_ACTOR:?}"
+  REGISTRY_PASSWORD="$GH_TOKEN"
+else
+  [[ -n "${REGISTRY_USER:-}" && -n "${REGISTRY_PASSWORD:-}" ]] || fail 'registry credentials missing'
+fi
 command -v jq >/dev/null && command -v curl >/dev/null && docker info >/dev/null || fail 'runner prerequisites unavailable'
 current="$(curl -fsS "${headers[@]}" "$api/git/ref/heads/kaori/staging" | jq -r '.object.sha')"
 [[ "$current" == "$sha" ]] || fail 'staging source changed'
@@ -103,6 +112,10 @@ if [[ "$mode" == preflight ]]; then
   exit 0
 fi
 
+# Isolate registry credentials and public dependency pulls from persistent runner state.
+umask 077
+export DOCKER_CONFIG="$(mktemp -d)"
+trap 'rm -rf -- "$DOCKER_CONFIG"' EXIT
 created="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 docker build --platform linux/amd64 --target production \
   --build-arg APP_BUILD_SHA="$sha" --build-arg APP_VERSION="${tag#v}" \
@@ -115,8 +128,7 @@ docker run --rm --network none --read-only --tmpfs /tmp:rw,noexec,nosuid,size=64
   --entrypoint /bin/sh "$image:$tag" \
   -ec 'test "$(id -u)" != 0; nginx -t; test -s /usr/share/nginx/html/index.html'
 printf '%s' "$REGISTRY_PASSWORD" | docker login "$host" --username "$REGISTRY_USER" --password-stdin
-error="$(mktemp)"
-trap 'rm -f "$error"' EXIT
+error="$DOCKER_CONFIG/manifest-error"
 if docker manifest inspect "$image:$tag" >/dev/null 2>"$error"; then
   fail 'RC registry tag already exists'
 fi
@@ -149,14 +161,14 @@ identity="https://github.com/$GITHUB_WORKFLOW_REF"
 docker run --rm --user 0:0 \
   -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e ACTIONS_ID_TOKEN_REQUEST_URL \
   -e DOCKER_CONFIG=/root/.docker \
-  -v "$HOME/.docker:/root/.docker:ro" \
+  -v "$DOCKER_CONFIG:/root/.docker:ro" \
   ghcr.io/sigstore/cosign/cosign:v3.1.3 sign --yes "$ref"
 # Registry OCI referrers may propagate after sign returns. Preserve every trust
 # requirement; retry only the mandatory cryptographic verification, never skip it.
 signature_verified=false
 for attempt in $(seq 1 8); do
   if docker run --rm --user 0:0 -e DOCKER_CONFIG=/root/.docker \
-    -v "$HOME/.docker:/root/.docker:ro" \
+    -v "$DOCKER_CONFIG:/root/.docker:ro" \
     ghcr.io/sigstore/cosign/cosign:v3.1.3 verify \
     --certificate-identity "$identity" \
     --certificate-oidc-issuer https://token.actions.githubusercontent.com "$ref" > website-signature-verification.json; then
@@ -174,7 +186,7 @@ for entry in 'website-sbom.spdx.json:spdxjson' 'website-provenance.json:slsaprov
   docker run --rm --user 0:0 \
     -e ACTIONS_ID_TOKEN_REQUEST_TOKEN -e ACTIONS_ID_TOKEN_REQUEST_URL \
     -e DOCKER_CONFIG=/root/.docker \
-    -v "$HOME/.docker:/root/.docker:ro" -v "$PWD:/workspace:ro" \
+    -v "$DOCKER_CONFIG:/root/.docker:ro" -v "$PWD:/workspace:ro" \
     ghcr.io/sigstore/cosign/cosign:v3.1.3 attest --yes \
     --predicate "/workspace/$predicate" --type "$kind" "$ref"
 done
@@ -182,7 +194,7 @@ for kind in spdxjson slsaprovenance1; do
   attestation_verified=false
   for attempt in $(seq 1 8); do
     if docker run --rm --user 0:0 -e DOCKER_CONFIG=/root/.docker \
-      -v "$HOME/.docker:/root/.docker:ro" \
+      -v "$DOCKER_CONFIG:/root/.docker:ro" \
       ghcr.io/sigstore/cosign/cosign:v3.1.3 verify-attestation \
       --certificate-identity "$identity" \
       --certificate-oidc-issuer https://token.actions.githubusercontent.com \

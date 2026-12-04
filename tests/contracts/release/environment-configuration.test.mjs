@@ -313,3 +313,37 @@ test("existing signed RC is reused only with matching release evidence", (t) => 
   assert.notEqual(invalid.status, 0);
   assert.equal(invalid.outputs, "");
 });
+
+test("GHCR configuration requires the organization-owned Website package", () => {
+  const result = check("registry", {
+    KAORI_WEBSITE_DOCKER_REGISTRY_HOST: "ghcr.io",
+    KAORI_WEBSITE_DOCKER_REGISTRY_IMAGE: "ghcr.io/oxy7o/kaori-website",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.data, /^REGISTRY_IMAGE=ghcr\.io\/oxy7o\/kaori-website$/m);
+  const wrong = check("registry", {
+    KAORI_WEBSITE_DOCKER_REGISTRY_HOST: "ghcr.io",
+    KAORI_WEBSITE_DOCKER_REGISTRY_IMAGE: "ghcr.io/personal/kaori-website",
+  });
+  assert.notEqual(wrong.status, 0);
+  assert.match(wrong.stderr, /organization-owned Website package/);
+  assert.equal(wrong.data, "");
+});
+
+test("GHCR publisher has scoped package write and deployment never receives its token", () => {
+  const admission = workflows[0];
+  const start = admission.indexOf("  staging-rc-publish:");
+  const end = admission.indexOf("  staging-rc-deploy:");
+  assert.ok(start >= 0 && end > start);
+  assert.match(admission.slice(start, end), /packages: write/);
+  assert.doesNotMatch(admission.slice(0, start) + admission.slice(end), /packages: write/);
+  assert.match(workflows[2], /packages: write/);
+  assert.doesNotMatch(workflows[1] + workflows[3] + developer, /packages: write/);
+  const publisher = readFileSync("scripts/release/publish-candidate.sh", "utf8");
+  const deploy = readFileSync("scripts/release/deploy-release.sh", "utf8");
+  assert.ok(publisher.includes('REGISTRY_PASSWORD="$GH_TOKEN"'));
+  assert.ok(publisher.includes('export DOCKER_CONFIG="$(mktemp -d)"'));
+  assert.ok(deploy.includes('docker manifest inspect "$image_ref"'));
+  assert.ok(deploy.includes(`"$REGISTRY_HOST" '' ''`));
+  assert.doesNotMatch(deploy, /REGISTRY_PASSWORD="\$GH_TOKEN"/);
+});
