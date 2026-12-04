@@ -8,7 +8,7 @@ Authority: [KAORI Platform Direction](https://github.com/OXY7O/KAORI/blob/main/d
 2. Platform Capabilities explains the operational domains, not provider-specific products.
 3. The four-step **Sources → Context → Evidence → Governance** sequence explains an operating approach, not a fixed synchronous execution pipeline.
 4. A monitoring-alert example demonstrates the value of cross-domain context, followed by a conceptual product preview with its explicit illustration label.
-5. **Open Application** remains an authenticated application destination; the footer provides the already-approved owner contact link.
+5. **Open Application** remains an authenticated application destination; the footer routes public feedback, discussion, contribution and governance to official project channels (#338), not personal contact details.
 
 ## Truth and safety boundaries
 

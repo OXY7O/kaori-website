@@ -30,6 +30,10 @@ The former `auto.kaori.cloud` automation service is **not** a current Website sh
 
 The application hostname migration is governed by `OXY7O/KAORI#2210`. Public apex publication is a separate shared-edge/DNS/TLS operation with explicit operator approval, checks and rollback. Private SSH-tunnel release verification is not evidence of public-domain acceptance.
 
+## Public community navigation
+
+The Website footer uses project-first attribution and official GitHub destinations (#338). General discussion belongs to the central KAORI repository, Website-specific issues and private vulnerability reports to the Website repository, and contribution/governance guidance to existing repository and organization policies. GitHub contributor activity is not a maintainer roster or a promise of external contribution acceptance. KAORI #4212 and #4217 govern the separate rights and onboarding decisions. No personal email, mailto contact route, live provider dependency, or new support SLA is introduced.
+
 ## Public analytics
 
 Umami is an independent, self-hosted provider at
