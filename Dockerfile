@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-FROM node:22.23.5-alpine AS build
+FROM node:26.15.0-alpine AS build
 WORKDIR /build
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund
@@ -15,7 +15,7 @@ ENV PUBLIC_KAORI_WEBSITE_VERSION=${APP_VERSION} \
 RUN npm run check && npm run build && test -s dist/index.html
 
 # Digest-pinned NGINX 1.31.10 on Alpine 3.24; Trivy remains authoritative.
-FROM ghcr.io/nginx/nginx-unprivileged:1.31.10-alpine3.24-slim@sha256:fb5a2e7312fbeb24915eae41ed734b0ad0dcb1d58c25fd02087a09f548905c7c AS production
+FROM ghcr.io/nginx/nginx-unprivileged:1.31.11-alpine3.24-slim@sha256:9a8911e851d2d43483d4972312b9b46da6f05afb5ac5d28e77ddcf0710d829dc AS production
 # Temporary explicit Alpine 3.24 security fixes (#340); remove after a
 # refreshed upstream digest includes the fixes and passes Container Admission.
 USER root
