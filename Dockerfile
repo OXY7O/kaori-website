@@ -20,8 +20,8 @@ FROM ghcr.io/nginx/nginx-unprivileged:1.31.11-alpine3.24-slim@sha256:9a8911e851d
 # refreshed upstream digest includes the fixes and passes Container Admission.
 USER root
 RUN apk add --no-cache --upgrade \
-    busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
-    libcrypto3=3.5.10-r0 libssl3=3.5.10-r0
+    busybox busybox-binsh ssl_client \
+    libcrypto3 libssl3
 USER 101:101
 ARG APP_BUILD_SHA
 ARG APP_VERSION=0.1.0-dev
